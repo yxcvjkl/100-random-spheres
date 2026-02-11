@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D generátor koulí</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: white;
+    }
+
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    label {
+      display: block;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 180px;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <label>
+      Počet koulí: <span id="countValue">100</span>
+      <input id="countSlider" type="range" min="10" max="500" value="100" />
+    </label>
+
+    <label>
+      Velikost koulí: <span id="sizeValue">2</span>
+      <input id="sizeSlider" type="range" min="1" max="10" value="2" />
+    </label>
+
+    <button id="generateBtn">Vygenerovat</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111111);
+
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    camera.position.set(0, 20, 60);
+    camera.lookAt(0, 0, 0);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    directionalLight.position.set(40, 60, 40);
+    directionalLight.castShadow = true;
+    directionalLight.shadow.mapSize.width = 2048;
+    directionalLight.shadow.mapSize.height = 2048;
+    scene.add(directionalLight);
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+    scene.add(ambientLight);
+
+    const planeGeometry = new THREE.PlaneGeometry(200, 200);
+    const planeMaterial = new THREE.MeshStandardMaterial({
+      color: 0x222222,
+      roughness: 0.8,
+    });
+
+    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = -15;
+    plane.receiveShadow = true;
+    scene.add(plane);
+
+    const spheres = [];
+
+    const countSlider = document.getElementById('countSlider');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const countValue = document.getElementById('countValue');
+    const sizeValue = document.getElementById('sizeValue');
+
+    countSlider.addEventListener('input', () => {
+      countValue.textContent = countSlider.value;
+    });
+
+    sizeSlider.addEventListener('input', () => {
+      sizeValue.textContent = sizeSlider.value;
+    });
+
+    function randomColor() {
+      return new THREE.Color(Math.random(), Math.random(), Math.random());
+    }
+
+    function clearSpheres() {
+      spheres.forEach((sphere) => {
+        scene.remove(sphere);
+        sphere.geometry.dispose();
+        sphere.material.dispose();
+      });
+      spheres.length = 0;
+    }
+
+    function generateSpheres() {
+      clearSpheres();
+
+      const count = parseInt(countSlider.value);
+      const baseSize = parseFloat(sizeSlider.value);
+
+      for (let i = 0; i < count; i++) {
+        const radius = Math.random() * baseSize + 0.3;
+        const geometry = new THREE.SphereGeometry(radius, 32, 32);
+        const material = new THREE.MeshStandardMaterial({
+          color: randomColor(),
+          roughness: 0.4,
+          metalness: 0.1,
+        });
+
+        const sphere = new THREE.Mesh(geometry, material);
+
+        sphere.position.set(
+          (Math.random() - 0.5) * 80,
+          Math.random() * 30,
+          (Math.random() - 0.5) * 80
+        );
+
+        sphere.castShadow = true;
+        sphere.receiveShadow = true;
+
+        scene.add(sphere);
+        spheres.push(sphere);
+      }
+    }
+
+    document
+      .getElementById('generateBtn')
+      .addEventListener('click', generateSpheres);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      scene.rotation.y += 0.002;
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    generateSpheres();
+    animate();
+  </script>
+</body>
+</html>
